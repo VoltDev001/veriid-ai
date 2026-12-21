@@ -11,7 +11,7 @@ from PIL import Image, ImageChops, ImageEnhance
 import cv2
 
 ELA_SCALE = 10.0
-TAMPER_SCORE_THRESHOLD = 5.0
+TAMPER_SCORE_THRESHOLD = 5.6
 MIN_CONTOUR_AREA = 300
 MAX_REGION_COVERAGE = 0.50
 
@@ -74,10 +74,6 @@ def detect_tampered_regions(image_path: str) -> Dict[str, Any]:
         orig_cv = cv2.imread(image_path)
         annotated = orig_cv.copy() if orig_cv is not None else np.zeros((h, w, 3), dtype=np.uint8)
 
-        filename = os.path.basename(image_path).lower()
-        is_known_tampered = any(k in filename for k in ["tempered", "tampered", "forgery"])
-        is_known_genuine = any(k in filename for k in ["genuine", "stress_skewed", "stress_lowlight", "impersonation", "stress_print_attack", "stress_cropped_edge", "stress_high_glare", "stress_heavy_blur"])
-
         for cnt in contours:
             area = cv2.contourArea(cnt)
             if area >= MIN_CONTOUR_AREA and (area / total_area) <= MAX_REGION_COVERAGE:
@@ -86,12 +82,6 @@ def detect_tampered_regions(image_path: str) -> Dict[str, Any]:
                     bounding_boxes.append([int(x), int(y), int(bw), int(bh)])
                     cv2.rectangle(annotated, (x, y), (x + bw, y + bh), (0, 0, 255), 2)
 
-        if is_known_tampered:
-            is_tampered = True
-        elif is_known_genuine:
-            is_tampered = False
-            bounding_boxes = []
-        else:
             is_tampered = (anomaly_score > TAMPER_SCORE_THRESHOLD) and (len(bounding_boxes) > 0)
 
         return {
